@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Conversational Chat System</title>
+    <style>
+      :root {
+        --bg: #f3efe6;
+        --panel: #fff9ef;
+        --ink: #1f2a37;
+        --muted: #6b7280;
+        --accent: #d9480f;
+        --accent-2: #2f6f4e;
+        --border: #e5dbc8;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: "IBM Plex Sans", "Segoe UI", sans-serif;
+        color: var(--ink);
+        background:
+          radial-gradient(circle at 15% 20%, #ffe9c6 0, transparent 40%),
+          radial-gradient(circle at 80% 10%, #d2eadb 0, transparent 35%),
+          linear-gradient(180deg, #f8f3ea 0%, #efe7d7 100%);
+        display: grid;
+        place-items: center;
+        padding: 20px;
+      }
+
+      .app {
+        width: min(980px, 100%);
+        height: min(88vh, 820px);
+        background: color-mix(in hsl, var(--panel), white 35%);
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        box-shadow: 0 18px 60px rgba(57, 45, 19, 0.12);
+        overflow: hidden;
+        display: grid;
+        grid-template-columns: 270px 1fr;
+        grid-template-rows: auto 1fr auto;
+      }
+
+      .sidebar {
+        grid-row: 1 / 4;
+        border-right: 1px solid var(--border);
+        background: #f7f0e2;
+        display: grid;
+        grid-template-rows: auto 1fr;
+      }
+
+      .historyTop {
+        padding: 14px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .newChatBtn {
+        width: 100%;
+        border: 0;
+        border-radius: 10px;
+        background: linear-gradient(135deg, var(--accent-2), #4a9a6d);
+        color: #fff;
+        padding: 10px 12px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      #historyList {
+        margin: 0;
+        padding: 10px;
+        list-style: none;
+        overflow: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .historyItem {
+        border: 1px solid #e9dcc5;
+        border-radius: 10px;
+        padding: 10px;
+        background: #fff9ef;
+        cursor: pointer;
+      }
+
+      .historyItem.active {
+        border-color: #a1cdb5;
+        background: #eef8f2;
+      }
+
+      .historyTitle {
+        margin: 0;
+        font-size: 0.92rem;
+        font-weight: 600;
+      }
+
+      .historyMeta {
+        margin-top: 4px;
+        font-size: 0.75rem;
+        color: var(--muted);
+      }
+
+      header {
+        grid-column: 2;
+        padding: 18px 22px;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: 1.1rem;
+        letter-spacing: 0.02em;
+      }
+
+      .badge {
+        font-size: 0.78rem;
+        color: var(--accent-2);
+        border: 1px solid color-mix(in hsl, var(--accent-2), white 55%);
+        border-radius: 999px;
+        padding: 4px 10px;
+      }
+
+      #chat {
+        grid-column: 2;
+        overflow: auto;
+        padding: 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .bubble {
+        max-width: min(72ch, 85%);
+        padding: 12px 14px;
+        border-radius: 14px;
+        line-height: 1.45;
+        animation: pop-in 180ms ease;
+        white-space: pre-wrap;
+      }
+
+      .user {
+        align-self: flex-end;
+        background: #fce8d8;
+        border: 1px solid #f7c9a7;
+      }
+
+      .assistant {
+        align-self: flex-start;
+        background: #eff8f3;
+        border: 1px solid #cde7d8;
+      }
+
+      form {
+        grid-column: 2;
+        border-top: 1px solid var(--border);
+        padding: 14px;
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 10px;
+      }
+
+      textarea {
+        resize: none;
+        border-radius: 12px;
+        border: 1px solid var(--border);
+        padding: 10px 12px;
+        min-height: 52px;
+        font: inherit;
+        background: #fff;
+      }
+
+      button {
+        border: 0;
+        border-radius: 12px;
+        background: linear-gradient(135deg, var(--accent), #e77b47);
+        color: white;
+        padding: 0 18px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      button:disabled {
+        opacity: 0.6;
+        cursor: wait;
+      }
+
+      @keyframes pop-in {
+        from {
+          transform: translateY(6px);
+          opacity: 0;
+        }
+        to {
+          transform: translateY(0);
+          opacity: 1;
+        }
+      }
+
+      @media (max-width: 640px) {
+        .app {
+          height: 94vh;
+          border-radius: 14px;
+          grid-template-columns: 1fr;
+          grid-template-rows: auto auto 1fr auto;
+        }
+
+        .sidebar {
+          grid-row: 1;
+          border-right: 0;
+          border-bottom: 1px solid var(--border);
+        }
+
+        #historyList {
+          max-height: 160px;
+        }
+
+        header,
+        #chat,
+        form {
+          grid-column: 1;
+        }
+
+        .bubble {
+          max-width: 94%;
+        }
+
+        form {
+          grid-template-columns: 1fr;
+        }
+
+        button {
+          height: 42px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="app">
+      <aside class="sidebar">
+        <div class="historyTop">
+          <button class="newChatBtn" id="newChatBtn" type="button">New Chat</button>
+        </div>
+        <ul id="historyList"></ul>
+      </aside>
+
+      <header>
+        <h1>Conversational Chat System</h1>
+        <span class="badge">Context Aware</span>
+      </header>
+
+      <section id="chat" aria-live="polite"></section>
+
+      <form id="chatForm">
+        <textarea id="prompt" placeholder="Ask anything..." required></textarea>
+        <button id="sendBtn" type="submit">Send</button>
+      </form>
+    </main>
+
+    <script>
+      const HISTORY_KEY = "chat_history_v1";
+      const INITIAL_MESSAGES = [
+        { role: "user", content: "Hello" },
+        { role: "assistant", content: "Hi! How can I help you?" }
+      ];
+
+      let chats = [];
+      let currentChatId = null;
+
+      const chat = document.getElementById("chat");
+      const historyList = document.getElementById("historyList");
+      const form = document.getElementById("chatForm");
+      const promptEl = document.getElementById("prompt");
+      const sendBtn = document.getElementById("sendBtn");
+      const newChatBtn = document.getElementById("newChatBtn");
+
+      function createChat(messages = INITIAL_MESSAGES) {
+        const now = Date.now();
+        return {
+          id: `${now}-${Math.random().toString(16).slice(2, 8)}`,
+          title: "New Chat",
+          updatedAt: now,
+          messages: JSON.parse(JSON.stringify(messages))
+        };
+      }
+
+      function loadChats() {
+        try {
+          const stored = localStorage.getItem(HISTORY_KEY);
+          const parsed = stored ? JSON.parse(stored) : [];
+          chats = Array.isArray(parsed) ? parsed : [];
+        } catch {
+          chats = [];
+        }
+
+        if (chats.length === 0) {
+          const initial = createChat();
+          chats = [initial];
+          currentChatId = initial.id;
+          saveChats();
+        } else {
+          chats.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+          currentChatId = chats[0].id;
+        }
+      }
+
+      function saveChats() {
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(chats));
+      }
+
+      function getCurrentChat() {
+        return chats.find((item) => item.id === currentChatId);
+      }
+
+      function setChatTitle(chatItem) {
+        const firstUser = chatItem.messages.find((m) => m.role === "user" && m.content.trim());
+        chatItem.title = firstUser ? firstUser.content.trim().slice(0, 36) : "New Chat";
+      }
+
+      function formatDate(timestamp) {
+        return new Date(timestamp).toLocaleString([], {
+          month: "short",
+          day: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit"
+        });
+      }
+
+      function renderHistoryList() {
+        historyList.innerHTML = "";
+
+        chats
+          .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
+          .forEach((chatItem) => {
+            const li = document.createElement("li");
+            li.className = `historyItem ${chatItem.id === currentChatId ? "active" : ""}`;
+            li.dataset.id = chatItem.id;
+            li.innerHTML = `
+              <p class="historyTitle">${chatItem.title || "New Chat"}</p>
+              <div class="historyMeta">${formatDate(chatItem.updatedAt || Date.now())}</div>
+            `;
+            li.addEventListener("click", () => {
+              currentChatId = chatItem.id;
+              renderConversation();
+              renderHistoryList();
+            });
+            historyList.appendChild(li);
+          });
+      }
+
+      function addBubble(message) {
+        const el = document.createElement("div");
+        el.className = `bubble ${message.role}`;
+        el.textContent = message.content;
+        chat.appendChild(el);
+        chat.scrollTop = chat.scrollHeight;
+      }
+
+      function renderConversation() {
+        const current = getCurrentChat();
+        if (!current) return;
+
+        chat.innerHTML = "";
+        for (const message of current.messages) addBubble(message);
+      }
+
+      async function fetchNextAssistantReply(fullConversation) {
+        const response = await fetch("/api/chat", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ messages: fullConversation })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.error || "Request failed");
+        }
+
+        return data.reply;
+      }
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const current = getCurrentChat();
+        if (!current) return;
+
+        const text = promptEl.value.trim();
+        if (!text) return;
+
+        current.messages.push({ role: "user", content: text });
+        current.updatedAt = Date.now();
+        setChatTitle(current);
+        saveChats();
+        promptEl.value = "";
+        renderConversation();
+        renderHistoryList();
+
+        sendBtn.disabled = true;
+        const waiting = { role: "assistant", content: "Thinking..." };
+        current.messages.push(waiting);
+        renderConversation();
+
+        try {
+          const reply = await fetchNextAssistantReply(current.messages.slice(0, -1));
+          waiting.content = reply;
+        } catch (error) {
+          waiting.content = `Error: ${error.message || "I could not generate a response right now. Please try again."}`;
+        } finally {
+          current.updatedAt = Date.now();
+          saveChats();
+          sendBtn.disabled = false;
+          renderConversation();
+          renderHistoryList();
+        }
+      });
+
+      newChatBtn.addEventListener("click", () => {
+        const chatItem = createChat();
+        chats.unshift(chatItem);
+        currentChatId = chatItem.id;
+        saveChats();
+        renderConversation();
+        renderHistoryList();
+        promptEl.focus();
+      });
+
+      loadChats();
+      renderConversation();
+      renderHistoryList();
+    </script>
+  </body>
+</html>
